@@ -11,7 +11,6 @@ import { TEXTBELT_KEY } from '../../calendar/text-sender';
 export const textReplies = defineFunction({
   name: 'text-replies',
   entry: './handler.ts',
-  runtime: 22,
   timeoutSeconds: 15,
   memoryMB: 512,
   // It writes through the data API, so it is deployed alongside the data stack.

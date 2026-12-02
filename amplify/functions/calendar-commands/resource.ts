@@ -10,7 +10,6 @@ import { TEXTBELT_KEY } from '../../calendar/text-sender';
 export const calendarCommands = defineFunction({
   name: 'calendar-commands',
   entry: './handler.ts',
-  runtime: 22,
   timeoutSeconds: 30,
   memoryMB: 512,
   // Deployed alongside the data stack, which avoids a circular stack dependency.

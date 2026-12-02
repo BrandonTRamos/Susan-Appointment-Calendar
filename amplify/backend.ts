@@ -18,6 +18,7 @@ import { SERIES_TOP_UP_FIELDS } from './functions/series-top-up/access';
 import { seriesTopUp } from './functions/series-top-up/resource';
 import { subscriptionFeed } from './functions/subscription-feed/resource';
 import { textReplies } from './functions/text-replies/resource';
+import { raiseNodeVersion } from './node-version';
 import { REPLY_WEBHOOK_URL } from './calendar/text-sender';
 
 const backend = defineBackend({
@@ -31,6 +32,11 @@ const backend = defineBackend({
   textReplies,
   mcpServer,
 });
+
+// Every function's Node.js version is one rule over the whole backend, Amplify's branch linker
+// included, and no function definition names a runtime (amplify/node-version.ts). `npm run synth`
+// checks it, as a sandbox and as a branch deploy.
+raiseNodeVersion(backend.stack);
 
 // COST_TAG keeps separate deployments apart in billing; main also tags its own Hosting app.
 configureProjectTags(backend.stack, process.env.COST_TAG || 'susans-calendar', {
