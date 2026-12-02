@@ -23,7 +23,7 @@ Susan's Calendar: a private web app that holds Susan's Appointments and texts he
 
 ## Commands
 
-Node 22 (`.nvmrc`). `npm run check` is the gate: lint, format check, type-check, tests, build, and the backend synth check, the same steps as `.github/workflows/ci.yml`. Run it before finishing any change. The single steps are in `package.json`.
+Node 22 (`.nvmrc`). `npm run check` is the gate: lint, format check, type-check, tests, build, and the backend synth check, the same steps as `.github/workflows/ci.yml`. Run it before finishing any change. The single steps are in `package.json`. CI also runs the tests on Node 24, in a job of their own, because the backend functions run on Node.js 24 while the tooling stays on Node 22; to run them that way here, `nvm exec 24 npm test`.
 
 - `npm run dev` with no `amplify_outputs.json` runs the app on sample data with nobody signed in. `npm run sandbox` (needs AWS credentials) writes that file; then `npm run dev` shows the sign-in screen.
 - `npm run synth` builds the backend with no AWS access and then checks the sign-in rules, who may read and write calendar data, the public addresses and what the functions behind them may reach, the scheduled run that sends texts, passes on Replies and raises Alerts, which functions get the Textbelt key and only as a secret, and the cost tags in the result (`scripts/synth.mjs`). Add a check there when a ticket adds a rule the backend must keep.
