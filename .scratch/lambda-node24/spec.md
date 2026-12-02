@@ -22,7 +22,7 @@ The functions are what send Susan her Reminders. From August 31, 2027 the owner 
 
 ### What is on Node.js 22
 
-Expected: 8 functions. Found: 8. Checked on 2026-12-01 against the repository, a local synthesis of the backend, and AWS (us-east-1, read-only, with the credentials on the owner's machine).
+Expected: 8 functions. Found: 8. Checked on 2026-12-01 against the repository, a local synthesis of the backend, and AWS (us-east-1, read-only, with the credentials on the owner's machine). The manager checked production separately and also found 8, one of them the branch linker (`AmplifyBranchLinkerCustomResourceLambda`) in the `main` branch's stack.
 
 Production is the Amplify app `Susan-Appointment-Calendar`, id `d3o9xocds2v1sa`, branch `main`. It has 14 Lambda functions:
 
@@ -363,5 +363,5 @@ The stacks: the root stack and its data stack read `UPDATE_COMPLETE`, and their 
 - **This comes round again.** Lambda's Node.js 24 runtime is forecast to end on April 30, 2028, with creating blocked on June 1 and updating on July 1, 2028. The next notice is due around late 2027. By then it is one edit to the backend's version, and a look at whether the tooling should move too.
 - **Node.js 26 on Lambda.** AWS's runtime table lists `nodejs26.x`, supported until April 30, 2029. Amplify's function definition accepts 18, 20, 22 and 24 only. The rule sets the runtime below Amplify, so it could go to 26 without waiting for Amplify. It was not chosen, because nothing of the owner's has run on it.
 - **Ticket numbers.** This feature's tickets start again at `01`, as Susan's Calendar's did. A ticket's branch is `ticket/<NN>-<slug>`, so the slugs must differ from Susan's Calendar's. They do.
-- **How the skills were run.** This spec was written by following Matt Pocock's `to-spec` skill, version 1.3.2, read from its installed file. The skill tool refused to start it for an agent, because the skill is marked for a person to start; the owner asked for it by name. The tickets wait for the owner's own `/to-tickets`, and the build for `/implement-spec`.
+- **How the skills were run.** This spec follows Matt Pocock's `to-spec` skill, version 1.3.2. It was first drafted from the skill's installed file, because the skill tool will not start it for an agent; the owner then ran `/to-spec` directly on 2026-12-01, and the spec was checked against the skill as loaded. The tickets wait for the owner's own `/to-tickets`, and the build for `/implement-spec`.
 - **AWS's runtime table:** https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html
