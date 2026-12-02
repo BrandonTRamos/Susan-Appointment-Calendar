@@ -9,7 +9,6 @@ import { resolveTimeZone } from '../../../src/lib/timeZone';
 export const subscriptionFeed = defineFunction({
   name: 'subscription-feed',
   entry: './handler.ts',
-  runtime: 22,
   timeoutSeconds: 15,
   memoryMB: 512,
   // Beside the data stack, whose tables it reads.

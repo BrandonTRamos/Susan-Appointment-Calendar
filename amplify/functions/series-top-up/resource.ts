@@ -9,7 +9,6 @@ import { resolveTimeZone } from '../../../src/lib/timeZone';
 export const seriesTopUp = defineFunction({
   name: 'series-top-up',
   entry: './handler.ts',
-  runtime: 22,
   timeoutSeconds: 300,
   memoryMB: 512,
   // 8:00 UTC: the early morning in US Eastern, when nobody is likely to be changing a Series.

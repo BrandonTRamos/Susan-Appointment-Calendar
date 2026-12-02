@@ -1,5 +1,5 @@
 // The VAPID key pair that signs app notifications (web push), made with Web Crypto, which browsers
-// and Node 22 both have. As in Wellbeing, the pair is made on first use and kept in the data API,
+// and Node.js both have. As in Wellbeing, the pair is made on first use and kept in the data API,
 // so no secret has to be set up. Here the backend makes it (amplify/functions/app-notifications),
 // so the private half never leaves the backend. Both halves are base64url: the public key as the
 // 65-byte uncompressed P-256 point browsers take as `applicationServerKey`, the private key as the

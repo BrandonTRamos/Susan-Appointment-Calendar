@@ -3,36 +3,63 @@
 // write calendar data, subscription links and agent keys, the public addresses of the feed, the
 // MCP server and the reply address and what each may reach, the scheduled run that sends texts,
 // passes on Replies and raises Alerts, the Textbelt key's secret, the daily Series top-up's
-// schedule and access, and the cost tags in what was synthesized. Usage: npm run synth
+// schedule and access, and the cost tags in what was synthesized. It also builds the backend as
+// Amplify Hosting's deploy of the main branch, still with no AWS access, and checks that every
+// Node.js function in either is on the backend's Node.js version (amplify/node-version.ts), the
+// branch linker Amplify adds to a branch deploy included. Usage: npm run synth
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const out = mkdtempSync(join(tmpdir(), 'susans-calendar-synth-'));
 /** The address Alert emails come from, as the owner sets it at deploy (ALERT_EMAIL_FROM). */
 const ALERTS_FROM = 'alerts@example.com';
-const result = spawnSync('npx', ['tsx', 'amplify/backend.ts'], {
-  stdio: 'inherit',
-  env: {
-    ...process.env,
-    ALERT_EMAIL_FROM: ALERTS_FROM,
-    CDK_OUTDIR: out,
-    CDK_DEFAULT_REGION: 'us-east-1',
-    CDK_DEFAULT_ACCOUNT: '123456789012',
-    CDK_CONTEXT_JSON: JSON.stringify({
-      'amplify-backend-namespace': 'susanscalendar',
-      'amplify-backend-name': 'synth',
-      'amplify-backend-type': 'sandbox',
-    }),
-  },
-});
 
-/** The resources of the root stack and of each nested stack, one object per stack. */
-function stacks() {
-  return readdirSync(out)
+/**
+ * Synthesizes the backend into a fresh folder, with made-up account details, and gives the folder
+ * and whether it synthesized. A 'sandbox' is a personal sandbox's backend; a 'branch' is Amplify
+ * Hosting's deploy of the main branch, which alone has Amplify's branch linker.
+ */
+function synthesize(type) {
+  const dir = mkdtempSync(join(tmpdir(), `susans-calendar-synth-${type}-`));
+  const branch = type === 'branch' ? { AWS_BRANCH: 'main', AWS_APP_ID: 'dexample123' } : {};
+  const result = spawnSync('npx', ['tsx', 'amplify/backend.ts'], {
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      ...branch,
+      ALERT_EMAIL_FROM: ALERTS_FROM,
+      CDK_OUTDIR: dir,
+      CDK_DEFAULT_REGION: 'us-east-1',
+      CDK_DEFAULT_ACCOUNT: '123456789012',
+      CDK_CONTEXT_JSON: JSON.stringify(
+        type === 'branch'
+          ? {
+              'amplify-backend-namespace': branch.AWS_APP_ID,
+              'amplify-backend-name': branch.AWS_BRANCH,
+              'amplify-backend-type': 'branch',
+            }
+          : {
+              'amplify-backend-namespace': 'susanscalendar',
+              'amplify-backend-name': 'synth',
+              'amplify-backend-type': 'sandbox',
+            },
+      ),
+    },
+  });
+  return { dir, synthesized: result.status === 0 };
+}
+
+const sandbox = synthesize('sandbox');
+const branchDeploy = synthesize('branch');
+/** The sandbox's synthesis, which every check but the Node.js version's reads. */
+const out = sandbox.dir;
+
+/** The resources of the root stack and of each nested stack in a synthesis, one object per stack. */
+function stacks(dir = out) {
+  return readdirSync(dir)
     .filter((file) => file.endsWith('.template.json'))
-    .map((file) => JSON.parse(readFileSync(join(out, file), 'utf8')).Resources);
+    .map((file) => JSON.parse(readFileSync(join(dir, file), 'utf8')).Resources);
 }
 
 /** Every resource of a type, across the root stack and its nested stacks. */
@@ -1039,14 +1066,83 @@ function checks() {
   ];
 }
 
-let failed = result.status !== 0;
+/** The backend functions' Node.js major version: BACKEND_NODE_VERSION in amplify/node-version.ts. */
+const backendNodeVersion = Number(
+  /export const BACKEND_NODE_VERSION = (\d+);/.exec(
+    readFileSync('amplify/node-version.ts', 'utf8'),
+  )?.[1],
+);
+
+/**
+ * The functions a branch deploy must have, by the logical ID their definitions give them less its
+ * last eight characters: the seven of ours, and the branch linker Amplify adds to a branch deploy,
+ * whose runtime Amplify fixes at an older Node.js.
+ */
+const BRANCH_DEPLOY_FUNCTIONS = [
+  'calendarcommandslambda',
+  'sendtextslambda',
+  'textreplieslambda',
+  'seriestopuplambda',
+  'subscriptionfeedlambda',
+  'mcpserverlambda',
+  'appnotificationslambda',
+  'AmplifyBranchLinkerCustomResourceLambda',
+];
+
+/** Every Lambda function in a synthesis, by its logical ID, with its runtime. */
+function lambdasIn(dir) {
+  return stacks(dir)
+    .flatMap((stack) => Object.entries(stack))
+    .filter(([, resource]) => resource.Type === 'AWS::Lambda::Function')
+    .map(([id, resource]) => ({ id, runtime: resource.Properties?.Runtime }));
+}
+
+/**
+ * The checks of the backend functions' Node.js version, over both syntheses. Each names what is
+ * wrong, so that a failure says which functions to look at.
+ */
+function nodeVersionChecks() {
+  const older = [
+    ['sandbox', lambdasIn(sandbox.dir)],
+    ['branch deploy', lambdasIn(branchDeploy.dir)],
+  ].flatMap(([where, lambdas]) =>
+    lambdas
+      .filter(({ runtime }) => {
+        const major = /^nodejs(\d+)\.x$/.exec(String(runtime))?.[1];
+        return major !== undefined && Number(major) < backendNodeVersion;
+      })
+      .map(({ id, runtime }) => `${id} (${runtime}, ${where})`),
+  );
+  const branchIds = lambdasIn(branchDeploy.dir).map(({ id }) => id);
+  const missing = BRANCH_DEPLOY_FUNCTIONS.filter(
+    (name) => !branchIds.some((id) => new RegExp(`^${name}[0-9A-F]{8}$`).test(id)),
+  );
+  return [
+    [
+      "amplify/node-version.ts says the backend's Node.js version (BACKEND_NODE_VERSION)",
+      Number.isInteger(backendNodeVersion),
+    ],
+    [
+      `every Node.js function in every stack of the sandbox and of the branch deploy is on ` +
+        `Node.js ${backendNodeVersion} or newer; older: ${older.join(', ')}`,
+      older.length === 0,
+    ],
+    [
+      `the branch deploy has its seven functions of ours and the branch linker; missing: ` +
+        missing.join(', '),
+      missing.length === 0,
+    ],
+  ];
+}
+
+let failed = !sandbox.synthesized || !branchDeploy.synthesized;
 if (!failed) {
-  for (const [what, holds] of checks()) {
+  for (const [what, holds] of [...checks(), ...nodeVersionChecks()]) {
     if (holds) continue;
     failed = true;
     console.error(`Backend check failed: ${what}.`);
   }
 }
-rmSync(out, { recursive: true, force: true });
+for (const { dir } of [sandbox, branchDeploy]) rmSync(dir, { recursive: true, force: true });
 if (!failed) console.log('Backend synthesized OK.');
 process.exit(failed ? 1 : 0);
