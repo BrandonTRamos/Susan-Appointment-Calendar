@@ -24,7 +24,9 @@ function sdkCall(value: string | { 'Fn::Join': [string, unknown[]] }) {
   );
 }
 
-describe('project cost tags', () => {
+// The first synthesis in a test worker loads much of the CDK, which can take over Vitest's usual
+// five seconds while the whole suite runs at once (as in node-version.test.ts).
+describe('project cost tags', { timeout: 30_000 }, () => {
   it('tags resources in the root and nested backend stacks without a Hosting app in sandboxes', () => {
     const stack = makeStack();
     new Bucket(stack, 'RootBucket');

@@ -7,44 +7,59 @@
 // Amplify Hosting's deploy of the main branch, still with no AWS access, and checks that every
 // Node.js function in either is on the backend's Node.js version (amplify/node-version.ts), the
 // branch linker Amplify adds to a branch deploy included. Usage: npm run synth
+//
+// It imports amplify/node-version.ts as it is, through Node's own TypeScript type stripping, on by
+// default from Node 22.18; the backend itself is built by tsx, in a process of its own.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { BACKEND_NODE_VERSION, nodeMajor } from '../amplify/node-version.ts';
 
 /** The address Alert emails come from, as the owner sets it at deploy (ALERT_EMAIL_FROM). */
 const ALERTS_FROM = 'alerts@example.com';
 
 /**
- * Synthesizes the backend into a fresh folder, with made-up account details, and gives the folder
- * and whether it synthesized. A 'sandbox' is a personal sandbox's backend; a 'branch' is Amplify
- * Hosting's deploy of the main branch, which alone has Amplify's branch linker.
+ * Each kind of deploy the backend is synthesized as, with the environment and CDK context Amplify
+ * gives it: a personal sandbox's backend, and Amplify Hosting's deploy of the main branch, which
+ * alone has Amplify's branch linker. The app ID is made up.
+ */
+const DEPLOYS = {
+  sandbox: {
+    env: {},
+    context: {
+      'amplify-backend-namespace': 'susanscalendar',
+      'amplify-backend-name': 'synth',
+      'amplify-backend-type': 'sandbox',
+    },
+  },
+  branch: {
+    env: { AWS_BRANCH: 'main', AWS_APP_ID: 'dexample123' },
+    context: {
+      'amplify-backend-namespace': 'dexample123',
+      'amplify-backend-name': 'main',
+      'amplify-backend-type': 'branch',
+    },
+  },
+};
+
+/**
+ * Synthesizes the backend as one of the DEPLOYS into a fresh folder, with made-up account details,
+ * and gives the folder and whether it synthesized.
  */
 function synthesize(type) {
+  const { env, context } = DEPLOYS[type];
   const dir = mkdtempSync(join(tmpdir(), `susans-calendar-synth-${type}-`));
-  const branch = type === 'branch' ? { AWS_BRANCH: 'main', AWS_APP_ID: 'dexample123' } : {};
   const result = spawnSync('npx', ['tsx', 'amplify/backend.ts'], {
     stdio: 'inherit',
     env: {
       ...process.env,
-      ...branch,
+      ...env,
       ALERT_EMAIL_FROM: ALERTS_FROM,
       CDK_OUTDIR: dir,
       CDK_DEFAULT_REGION: 'us-east-1',
       CDK_DEFAULT_ACCOUNT: '123456789012',
-      CDK_CONTEXT_JSON: JSON.stringify(
-        type === 'branch'
-          ? {
-              'amplify-backend-namespace': branch.AWS_APP_ID,
-              'amplify-backend-name': branch.AWS_BRANCH,
-              'amplify-backend-type': 'branch',
-            }
-          : {
-              'amplify-backend-namespace': 'susanscalendar',
-              'amplify-backend-name': 'synth',
-              'amplify-backend-type': 'sandbox',
-            },
-      ),
+      CDK_CONTEXT_JSON: JSON.stringify(context),
     },
   });
   return { dir, synthesized: result.status === 0 };
@@ -1066,13 +1081,6 @@ function checks() {
   ];
 }
 
-/** The backend functions' Node.js major version: BACKEND_NODE_VERSION in amplify/node-version.ts. */
-const backendNodeVersion = Number(
-  /export const BACKEND_NODE_VERSION = (\d+);/.exec(
-    readFileSync('amplify/node-version.ts', 'utf8'),
-  )?.[1],
-);
-
 /**
  * The functions a branch deploy must have, by the logical ID their definitions give them less its
  * last eight characters: the seven of ours, and the branch linker Amplify adds to a branch deploy,
@@ -1102,17 +1110,24 @@ function lambdasIn(dir) {
  * wrong, so that a failure says which functions to look at.
  */
 function nodeVersionChecks() {
-  const older = [
+  const syntheses = [
     ['sandbox', lambdasIn(sandbox.dir)],
     ['branch deploy', lambdasIn(branchDeploy.dir)],
-  ].flatMap(([where, lambdas]) =>
-    lambdas
-      .filter(({ runtime }) => {
-        const major = /^nodejs(\d+)\.x$/.exec(String(runtime))?.[1];
-        return major !== undefined && Number(major) < backendNodeVersion;
-      })
-      .map(({ id, runtime }) => `${id} (${runtime}, ${where})`),
-  );
+  ];
+  /** The functions of both syntheses that hold, with the runtime and synthesis of each named. */
+  const named = (holds) =>
+    syntheses.flatMap(([where, lambdas]) =>
+      lambdas
+        .filter(({ runtime }) => holds(runtime))
+        .map(({ id, runtime }) => {
+          const shown = typeof runtime === 'string' ? runtime : (JSON.stringify(runtime) ?? 'none');
+          return `${id} (${shown}, ${where})`;
+        }),
+    );
+  // A runtime that is a CloudFormation expression, or none at all, cannot be read here, nor raised
+  // by the rule, so it is a failure rather than a function passed over.
+  const unreadable = named((runtime) => typeof runtime !== 'string');
+  const older = named((runtime) => (nodeMajor(runtime) ?? Infinity) < BACKEND_NODE_VERSION);
   const branchIds = lambdasIn(branchDeploy.dir).map(({ id }) => id);
   const missing = BRANCH_DEPLOY_FUNCTIONS.filter(
     (name) => !branchIds.some((id) => new RegExp(`^${name}[0-9A-F]{8}$`).test(id)),
@@ -1120,11 +1135,16 @@ function nodeVersionChecks() {
   return [
     [
       "amplify/node-version.ts says the backend's Node.js version (BACKEND_NODE_VERSION)",
-      Number.isInteger(backendNodeVersion),
+      Number.isInteger(BACKEND_NODE_VERSION),
+    ],
+    [
+      `every Lambda function in every stack of the sandbox and of the branch deploy names its ` +
+        `runtime plainly, such as nodejs${BACKEND_NODE_VERSION}.x; not: ${unreadable.join(', ')}`,
+      unreadable.length === 0,
     ],
     [
       `every Node.js function in every stack of the sandbox and of the branch deploy is on ` +
-        `Node.js ${backendNodeVersion} or newer; older: ${older.join(', ')}`,
+        `Node.js ${BACKEND_NODE_VERSION} or newer; older: ${older.join(', ')}`,
       older.length === 0,
     ],
     [

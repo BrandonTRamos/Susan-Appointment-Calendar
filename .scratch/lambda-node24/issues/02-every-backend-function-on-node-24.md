@@ -67,3 +67,11 @@ Backend check failed: the branch deploy has its seven functions of ours and the 
 ### Documents
 
 README "Node versions" (under Hosting) and its `npm run synth` paragraph; `CLAUDE.md` and `AGENTS.md`, the convention and the `npm run synth` description, identical; `.scratch/susans-calendar/spec.md` Foundations; the comments in `src/lib/calendar/subscription.ts` and `src/lib/vapid.ts`. No dependency, lockfile, `.nvmrc`, build or function setting changed. Nothing was deployed and nothing in AWS was read or touched.
+
+### Review fixes
+
+- The synth check now also fails, naming each one, on a Lambda function whose `Runtime` is not a plain name (a CloudFormation expression, or none), which it used to pass over. Seen to fail with `send-texts` given `{"Fn::Sub":"nodejs22.x"}` and `text-replies` no runtime for one run: `Backend check failed: every Lambda function in every stack of the sandbox and of the branch deploy names its runtime plainly, such as nodejs24.x; not: sendtextslambda6990812A ({"Fn::Sub":"nodejs22.x"}, sandbox), textreplieslambda65E7033A (none, sandbox), sendtextslambda6990812A ({"Fn::Sub":"nodejs22.x"}, branch deploy), textreplieslambda65E7033A (none, branch deploy).` On the real backend: `Backend synthesized OK.` The older-version check was seen to fail again through the shared parse.
+- `scripts/synth.mjs` imports `BACKEND_NODE_VERSION` and `nodeMajor` (now exported) from `amplify/node-version.ts` through Node's own type stripping (on by default from Node 22.18), in place of a regex over the source and a second runtime-name parse. README and `CLAUDE.md`/`AGENTS.md` say it needs Node 22.18 or newer.
+- Each deploy type's environment and CDK context are one entry of `DEPLOYS` in `synth.mjs`.
+- `amplify/cost-tags.test.ts`'s `describe` has the same 30-second timeout as `node-version.test.ts`, no assertion changed.
+- README "Node versions" says CI also runs the tests on Node 24.
