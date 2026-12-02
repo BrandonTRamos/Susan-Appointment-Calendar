@@ -2,7 +2,7 @@
 
 **Status:** ready-for-agent
 
-Tickets: none yet. They are cut from this spec by `/to-tickets` and will sit in `issues/` beside it. They hold only what can be finished on an integration branch before the merge. Everything after the merge is in "The manager's checklists". See "Order of work".
+Tickets: `issues/01` and `issues/02`. Neither blocks the other. They hold only what can be finished on an integration branch before the merge. Everything after the merge is in "The manager's checklists". See "Order of work".
 
 This spec uses the vocabulary in `CONTEXT.md` (Susan, Admin, Appointment, Series, Reminder, Reply, Alert, Activity update, App notification, Test text, Agent key, Subscription link). It adds no term and changes none. It departs from no ADR.
 
@@ -242,10 +242,12 @@ Not tested: a function's start-up on Node.js 24 inside a unit test. The first ru
 
 ## Order of work
 
-The tickets are cut by `/to-tickets`. They are these two and no more, because these are all an agent can finish on the integration branch:
+The tickets are these two and no more, because these are all an agent can finish on the integration branch:
 
-1. **The tests also run on Node 24 in CI.** Nothing about the functions changes. Anything Node 24 breaks in the code is found here, apart from the runtime change.
-2. **Every backend function is on Node.js 24 at synthesis.** The rule, its tests, the synth check, the template comparison and the documents. Waits on 1.
+- **01: The tests also run on Node 24 in CI.** Nothing about the functions changes. Anything Node 24 breaks in the code is found here, apart from the runtime change.
+- **02: Every backend function is on Node.js 24.** The rule, its tests, the synth check, the template comparison and the documents.
+
+Neither blocks the other: each can be built and checked alone, and both can be built at once. They land on one integration branch and are merged together.
 
 Then the manager merges the integration branch, and works through the checklists below. None of them is a ticket.
 
@@ -255,7 +257,7 @@ Then the manager merges the integration branch, and works through the checklists
 
 - [ ] Both tickets read `Status: done`, and the integration branch passes the runbook's gate, `npm run check` included
 - [ ] CI is green on the integration branch, on Node 22 and on Node 24
-- [ ] The template comparison in ticket 2 shows eight runtimes changed, the data stack's template address, and nothing else
+- [ ] The template comparison in ticket 02 shows eight runtimes changed, the data stack's template address, and nothing else
 - [ ] The "before" listing of production's 14 functions is taken (name, runtime, memory, timeout, architecture, limit on runs at once, public address), with no account ID
 - [ ] Optional, recommended: a sandbox proof. Deploy the integration branch to a sandbox (`npx ampx sandbox --once`), list its functions' runtimes (none on `nodejs22.x`), invoke the subscription feed's function with an unknown link (it answers, and does not fail to start), then delete the sandbox (`npx ampx sandbox delete`). It spends cents and uses the owner's AWS credentials
 - [ ] The moment is chosen: someone will watch the scheduled run for the fifteen minutes after the deploy
@@ -297,7 +299,7 @@ On real phones, signed in, after the deploy. They hold nothing up.
 
 Each has a default this spec already follows, so that the tickets can be cut and built. Any is cheap to change.
 
-1. **Should CI run the tests on Node 24 as well?** It is a change to CI, which "Lambda runtime only" could be read to exclude. Default: yes, as ticket 1. Without it, no test runs on the functions' Node.js version, and ticket 2 stands alone.
+1. **Should CI run the tests on Node 24 as well?** It is a change to CI, which "Lambda runtime only" could be read to exclude. Default: yes, as ticket 01. If the answer is no, mark ticket 01 `wontfix`; ticket 02 does not depend on it. Then no test runs on the functions' Node.js version.
 2. **Will the manager run the sandbox proof?** It is under "Before the merge" as optional. The runbook stops for anything that spends money or needs a credential, so no ticket does it. The credentials on the owner's machine work, the cost is cents, and TinCan did it this way. Recommended: yes. Without it, the first time the functions start on Node.js 24 is in production.
 3. **Should this deploy before Susan's Calendar goes live with real texts?** Ticket 18 is not done, so real texts may still go only to the owner's phone, and a bad deploy would cost Susan nothing. Default: this work neither waits for nor blocks ticket 18; the manager picks the moment.
 
@@ -312,6 +314,7 @@ Made on the owner's behalf while writing this, from the repository and the prece
 - No ADR.
 - The other five apps are left alone.
 - The sandbox proof is the manager's and optional, not a ticket's.
+- Two tickets with no edge between them. Building the CI run first would show which half broke something, but both merge together, so the order would gate nothing.
 
 ### Verifying against AWS
 
@@ -363,5 +366,5 @@ The stacks: the root stack and its data stack read `UPDATE_COMPLETE`, and their 
 - **This comes round again.** Lambda's Node.js 24 runtime is forecast to end on April 30, 2028, with creating blocked on June 1 and updating on July 1, 2028. The next notice is due around late 2027. By then it is one edit to the backend's version, and a look at whether the tooling should move too.
 - **Node.js 26 on Lambda.** AWS's runtime table lists `nodejs26.x`, supported until April 30, 2029. Amplify's function definition accepts 18, 20, 22 and 24 only. The rule sets the runtime below Amplify, so it could go to 26 without waiting for Amplify. It was not chosen, because nothing of the owner's has run on it.
 - **Ticket numbers.** This feature's tickets start again at `01`, as Susan's Calendar's did. A ticket's branch is `ticket/<NN>-<slug>`, so the slugs must differ from Susan's Calendar's. They do.
-- **How the skills were run.** This spec follows Matt Pocock's `to-spec` skill, version 1.3.2. It was first drafted from the skill's installed file, because the skill tool will not start it for an agent; the owner then ran `/to-spec` directly on 2026-12-01, and the spec was checked against the skill as loaded. The tickets wait for the owner's own `/to-tickets`, and the build for `/implement-spec`.
+- **How the skills were run.** This spec follows Matt Pocock's `to-spec` skill, version 1.3.2. It was first drafted from the skill's installed file, because the skill tool will not start it for an agent; the owner then ran `/to-spec` directly on 2026-12-01, and the spec was checked against the skill as loaded. The tickets were cut by `to-tickets`, which the owner ran directly the same day. The build waits for `/implement-spec`.
 - **AWS's runtime table:** https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html
