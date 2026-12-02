@@ -70,8 +70,9 @@ sandbox's user pool. Stop the sandbox with Ctrl+C; `npx ampx sandbox delete` rem
 | `npm run sandbox`   | Deploy a personal cloud sandbox (`npx ampx sandbox`)                            |
 | `npm run icons`     | Redraw the app icons (Python with Pillow)                                       |
 
-GitHub runs lint, format check, type-check, tests, build and synth on every pull request
-(`.github/workflows/ci.yml`).
+GitHub runs lint, format check, type-check, tests, build and synth on every pull request and every
+push to `main` (`.github/workflows/ci.yml`). It also runs the tests a second time on Node 24, the
+version the backend functions run on, while everything else stays on Node 22.
 
 `npm run synth` fails if the backend it built would break a rule the calendar depends on: nobody can
 sign up, sign-in has no second step, anyone signed in can read everything in the calendar, the
