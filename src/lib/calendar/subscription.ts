@@ -1,6 +1,6 @@
 // Calendar subscription links: each person's secret address for seeing Susan's Appointments in
 // their own calendar app. Only a hash of each is kept, so a link is seen in full only when it is
-// made. Web Crypto, which the browser and Node 22 both have, does the randomness and the hashing.
+// made. Web Crypto, which the browser and Node.js both have, does the randomness and the hashing.
 
 /** A person's subscription link, as it is kept: never the link itself. */
 export interface SubscriptionLink {

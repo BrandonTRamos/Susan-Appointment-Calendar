@@ -23,3 +23,18 @@ jobs:
       - run: npm run build
       - name: Synthesize the backend (no AWS access needed)
         run: npm run synth
+
+  # The backend functions run on Node.js 24 while the tooling stays on the
+  # version in .nvmrc, so the tests also run on 24.
+  test-node-24:
+    name: Tests on Node 24
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test

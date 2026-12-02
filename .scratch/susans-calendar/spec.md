@@ -158,7 +158,7 @@ Admins are kept in the loop. They get an Alert, by email and app notification, w
 
 ### Foundations
 
-- The app follows the pattern shared by Personal Command Center and Wellbeing: a Vite, React and TypeScript installable web app with hand-built CSS and no component, form, date or state library; an AWS Amplify Gen 2 backend (AppSync, DynamoDB, Node 22 TypeScript Lambdas); deployed as a new Amplify app in the same AWS account and region, on every push to `main`, with the test run gating the deploy.
+- The app follows the pattern shared by Personal Command Center and Wellbeing: a Vite, React and TypeScript installable web app with hand-built CSS and no component, form, date or state library; an AWS Amplify Gen 2 backend (AppSync, DynamoDB, TypeScript Lambdas on the one Node.js version set in `amplify/node-version.ts`); deployed as a new Amplify app in the same AWS account and region, on every push to `main`, with the test run gating the deploy.
 - Where the two sibling apps differ, this app follows Wellbeing: URL-based routing, linting plus formatting plus type-checking, automated checks on GitHub including a backend synth check with no AWS access, configuration read from the environment, a cost tag on every resource, and `AGENTS.md` with `.scratch/` issues. `CLAUDE.md` and `AGENTS.md` are kept identical, as both files state.
 - The app runs on sample data when it has no backend configuration, as both sibling apps do.
 - Shared pure logic lives in one place and is imported by both the app and the backend functions, as in both sibling apps.

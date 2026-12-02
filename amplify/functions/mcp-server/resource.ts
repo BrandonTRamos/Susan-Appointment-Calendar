@@ -10,7 +10,6 @@ import { appUrl } from '../../app-url';
 export const mcpServer = defineFunction({
   name: 'mcp-server',
   entry: './handler.ts',
-  runtime: 22,
   timeoutSeconds: 30,
   memoryMB: 512,
   // Deployed alongside the data stack, which avoids a circular stack dependency.

@@ -15,7 +15,6 @@ import { TEXTBELT_KEY } from '../../calendar/text-sender';
 export const sendTexts = defineFunction({
   name: 'send-texts',
   entry: './handler.ts',
-  runtime: 22,
   // Shorter than the minute between runs, and than RETRY_AFTER in src/lib/calendar/texts.ts.
   timeoutSeconds: 50,
   memoryMB: 512,
