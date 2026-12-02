@@ -91,8 +91,9 @@ only the data API fields in its access list, and beside them only read one agent
 consistently, look up the account it acts for and list the Admins group, a signed-in person can read only their own agent keys,
 an agent key is revoked only by a delete on condition that it is the person's, an Alert is taken up and recorded
 only by conditional writes, only the scheduled run may send email, only from its configured address
-and only through its own account and region, every table can be restored to a point in time, and
-everything carries the cost tag.
+and only through its own account and region, every table can be restored to a point in time,
+everything carries the cost tag, and every function, built as a sandbox and as a branch deploy, is
+on the backend's Node.js version (see [Node versions](#node-versions)).
 
 ## How the calendar is kept
 
@@ -445,6 +446,42 @@ Without it, reloading a tab or opening a link to one, such as `/month`, shows "n
 public pages need it too. With it, the server still marks its answer to those addresses as 404 while
 sending the app, so a browser shows the right page but a link preview or an uptime check may call
 the page missing. A rule of type **200 (Rewrite)** would answer 200; nothing needs that today.
+
+### Node versions
+
+The backend's functions run on Node.js 24. The tooling, your machine, CI and the deploy's build,
+runs on Node 22, as `.nvmrc` says. They differ on purpose: AWS is ending Lambda's support for
+Node.js 22 in 2027, and only the functions had to move.
+
+- **The one place it is said** is `BACKEND_NODE_VERSION` in `amplify/node-version.ts`. A rule there,
+  applied once in `amplify/backend.ts`, raises every Lambda function in the backend that is on an
+  older Node.js to that version when the backend is built: ours, Amplify's branch linker (which
+  Amplify fixes at Node.js 22), the CDK's own, and any function added later. No function definition
+  names a runtime. Amplify still bundles our functions as if for Node.js 22; code built for an older
+  Node.js runs on a newer one.
+- **The checks that hold it** are the rule's tests (`amplify/node-version.test.ts`) and
+  `npm run synth`, which builds the backend as a sandbox and as a branch deploy and fails if any
+  Node.js function in either is on an older version, or if one of the eight it looks for (the seven
+  of ours and the branch linker) is missing.
+- **To move to the next version**, change `BACKEND_NODE_VERSION`, run `npm run check`, and compare a
+  branch deploy's synthesized templates with `main`'s: only the functions' `Runtime` and the
+  address of the stacks' templates should change. Lambda's Node.js 24 is forecast to end on
+  April 30, 2028 ([AWS's runtime table](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html)).
+- **To undo it after a deploy**, revert its merge commit on `main` through a pull request, whose
+  merge commit must not end with `[skip-cd]`. The pipeline deploys the revert and the functions go
+  back to the old version in place. Or redeploy the last good job from the Amplify console. Never
+  change a function's runtime by hand in the Lambda console or with the CLI: CloudFormation would
+  not know, and the next deploy would not put it right. Going back to Node.js 22 stops being
+  possible on August 31, 2027.
+- **To ask AWS what is still on an old version**, the way its notices count it (read-only):
+
+  ```bash
+  aws lambda list-functions --region us-east-1 --function-version ALL --output text \
+    --query "Functions[?Runtime=='nodejs22.x'].FunctionName"
+  ```
+
+  This app's production functions are the ones whose names start `amplify-d3o9xocds2v1sa-`. Ask for
+  `FunctionName`, not `FunctionArn`: an ARN holds the account ID.
 
 ## Public pages
 

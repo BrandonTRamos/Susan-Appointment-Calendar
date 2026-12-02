@@ -40,7 +40,9 @@ function runtimes(stack: Stack): Record<string, string> {
   );
 }
 
-describe("the backend's Node.js version", () => {
+// The first synthesis in a test worker loads much of the CDK, which can take over Vitest's usual
+// five seconds while the whole suite runs at once.
+describe("the backend's Node.js version", { timeout: 30_000 }, () => {
   it('raises a function on Node.js 22 to Node.js 24', () => {
     const backend = makeStack();
     lambda(backend, 'sendTexts', Runtime.NODEJS_22_X);
