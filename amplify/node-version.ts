@@ -56,8 +56,11 @@ function nodeRuntime(major: number): string {
   return `nodejs${major}.x`;
 }
 
-/** The Node.js major version of a runtime name such as `nodejs22.x`; undefined for another language. */
-function nodeMajor(runtime: unknown): number | undefined {
+/**
+ * The Node.js major version of a runtime name such as `nodejs22.x`; undefined for another language,
+ * and for a runtime that is not a plain name. `npm run synth` reads the templates with it too.
+ */
+export function nodeMajor(runtime: unknown): number | undefined {
   const major = Number(/\d+/.exec(String(runtime))?.[0]);
   return Number.isInteger(major) && runtime === nodeRuntime(major) ? major : undefined;
 }

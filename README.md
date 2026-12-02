@@ -30,7 +30,7 @@ passed on to every Admin and listed in the Replies tab (see [Replies](#replies))
 
 ## Run it locally
 
-Needs Node 22.
+Needs Node 22, 22.18 or newer.
 
 ```bash
 npm install
@@ -450,9 +450,10 @@ the page missing. A rule of type **200 (Rewrite)** would answer 200; nothing nee
 
 ### Node versions
 
-The backend's functions run on Node.js 24. The tooling, your machine, CI and the deploy's build,
-runs on Node 22, as `.nvmrc` says. They differ on purpose: AWS is ending Lambda's support for
-Node.js 22 in 2027, and only the functions had to move.
+The backend's functions run on Node.js 24. The tooling, your machine, CI's checks and the deploy's
+build, runs on Node 22, as `.nvmrc` says; CI also runs the tests a second time on Node 24, in a job
+of their own. They differ on purpose: AWS is ending Lambda's support for Node.js 22 in 2027, and
+only the functions had to move.
 
 - **The one place it is said** is `BACKEND_NODE_VERSION` in `amplify/node-version.ts`. A rule there,
   applied once in `amplify/backend.ts`, raises every Lambda function in the backend that is on an
@@ -462,8 +463,10 @@ Node.js 22 in 2027, and only the functions had to move.
   Node.js runs on a newer one.
 - **The checks that hold it** are the rule's tests (`amplify/node-version.test.ts`) and
   `npm run synth`, which builds the backend as a sandbox and as a branch deploy and fails if any
-  Node.js function in either is on an older version, or if one of the eight it looks for (the seven
-  of ours and the branch linker) is missing.
+  Node.js function in either is on an older version, if any function's runtime is not a plain name
+  such as `nodejs24.x` (a CloudFormation expression, or none), or if one of the eight it looks for
+  (the seven of ours and the branch linker) is missing. It reads `amplify/node-version.ts` through
+  Node's own TypeScript support, so it needs Node 22.18 or newer.
 - **To move to the next version**, change `BACKEND_NODE_VERSION`, run `npm run check`, and compare a
   branch deploy's synthesized templates with `main`'s: only the functions' `Runtime` and the
   address of the stacks' templates should change. Lambda's Node.js 24 is forecast to end on
