@@ -2,6 +2,12 @@
 
 `CLAUDE.md` and `AGENTS.md` at the repo root hold the same instructions for different agent tools. They must stay identical: whenever you edit one, make the same change to the other in the same commit. Check with `cmp CLAUDE.md AGENTS.md`, which prints nothing when they match.
 
+## Graphify
+
+Work from this worktree's root. Before exploring unfamiliar code, run `graphify query "feature or symbol" --budget 600`. Apply this to delegated investigations too. For shared changes, check `graphify callers NAME` or `graphify affected "NAME"`. Verify against source and use direct search if results are incomplete or unavailable.
+
+Run `graphify update .` if the graph is missing or stale and before handing off uncommitted code. Keep graphs local. Once per clone, run `uv tool install graphifyy==0.9.132` and `bash scripts/setup-graphify.sh` to index this checkout and refresh on checkout, commit, merge and rewrite across linked worktrees.
+
 ## Keep documentation up to date
 
 Documentation is part of every change. When a change makes any document wrong or incomplete, fix that document in the same commit as the change; never leave it for a follow-up. A change is not finished while a document still describes the old behaviour.
