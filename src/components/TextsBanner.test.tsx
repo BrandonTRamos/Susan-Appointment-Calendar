@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createSampleCalendar } from '../data/sampleCalendar';
 import { createFixedClock } from '../lib/calendar';
+import { monthOf } from '../lib/monthGrid';
 import { atWidth, daysFromToday, EASTERN, linda, renderApp } from '../test/renderApp';
 
 const realMatchMedia = window.matchMedia;
@@ -140,8 +142,11 @@ describe.each(['phone', 'desktop'] as const)('the banner about texts, at %s widt
   });
 
   it('shows when the text sender reports that she opted out', async () => {
-    const { calendar } = await calendarWithDueReminder();
+    const { calendar, added } = await calendarWithDueReminder();
     renderApp('/month', { calendar });
+    if (monthOf(added.date) !== monthOf(daysFromToday(0))) {
+      await userEvent.click(await screen.findByRole('button', { name: 'Next month' }));
+    }
     expect((await screen.findAllByText('Eye exam')).length).toBeGreaterThan(0);
     expect(screen.queryByRole('alert')).toBeNull();
     await act(() => calendar.core.recordOptOut({ key: 'report-1' }));
